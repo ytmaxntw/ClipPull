@@ -1,0 +1,15 @@
+{
+  "background_color": "#ff0000",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "ClipPull",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "ClipPull",
+  "start_url": "/",
+  "theme_color": "#000000",
+  "description": "Download &amp; Save your favourite videos.",
+  "categories": [
+    "entertainment"
+  ]
+}
