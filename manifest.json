@@ -1,0 +1,15 @@
+{
+  "background_color": "#0b0f17",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "ClipPull",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "ClipPull",
+  "start_url": "/",
+  "theme_color": "#0b0f17",
+  "description": "Download public videos in HD or MP3.",
+  "categories": [
+    "entertainment"
+  ]
+}
