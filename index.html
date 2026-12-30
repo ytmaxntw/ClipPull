@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ClipPull — Link-to-Video Downloader</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+              mono: ['IBM Plex Mono', 'ui-monospace', 'monospace'],
+            },
+          },
+        },
+      };
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+    <!-- Top bar -->
+    <header class="border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-950/90 backdrop-blur-sm sticky top-0 z-20">
+      <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <span class="text-lg font-bold tracking-tight whitespace-nowrap">ClipPull</span>
+        <div class="flex items-center gap-4">
+          <span class="hidden sm:inline text-xs text-slate-500 dark:text-slate-400">
+            YouTube · X · TikTok · Instagram · Twitch
+          </span>
+          <button
+            id="themeToggle"
+            type="button"
+            aria-label="Toggle dark or light theme"
+            class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+          >
+            Dark mode
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-12 sm:py-16">
+      <div class="max-w-2xl">
+        <h1 class="text-3xl sm:text-5xl font-bold tracking-tight leading-tight">
+          Download public videos in HD or MP3.
+        </h1>
+        <p class="mt-3 text-base text-slate-600 dark:text-slate-400 leading-relaxed">
+          Paste a public link from YouTube, X (Twitter), TikTok, Instagram Reels, or Twitch to inspect available qualities and stream the file directly to your device.
+        </p>
+      </div>
+
+      <!-- URL Form -->
+      <section class="mt-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6">
+        <form id="lookupForm" class="space-y-4">
+          <div class="flex items-center justify-between gap-4">
+            <label for="videoUrl" class="text-sm font-medium text-slate-700 dark:text-slate-300">
+              Video URL
+            </label>
+            <span id="platformBadge" class="hidden text-xs font-medium text-emerald-700 dark:text-emerald-400"></span>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <div class="flex-1 flex items-center border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-950 focus-within:ring-2 focus-within:ring-emerald-600 focus-within:border-transparent overflow-hidden">
+              <input
+                id="videoUrl"
+                type="url"
+                required
+                placeholder="https://www.youtube.com/watch?v=..."
+                class="flex-1 min-w-0 px-4 py-3 text-sm bg-transparent text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none"
+              />
+              <button
+                id="pasteBtn"
+                type="button"
+                class="px-3.5 py-2 mr-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors whitespace-nowrap"
+              >
+                Paste
+              </button>
+            </div>
+
+            <button
+              id="fetchBtn"
+              type="submit"
+              class="px-6 py-3 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 rounded-xl transition-colors whitespace-nowrap shrink-0"
+            >
+              Get Video
+            </button>
+          </div>
+        </form>
+
+        <!-- Loading indicator -->
+        <div id="loadingBox" class="hidden mt-5 flex items-center gap-3 text-sm text-slate-600 dark:text-slate-400">
+          <svg class="animate-spin h-4 w-4 text-emerald-700 dark:text-emerald-400" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+            <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
+          </svg>
+          <span>Fetching video info and available formats...</span>
+        </div>
+
+        <!-- Error box -->
+        <p id="errorBox" role="alert" class="hidden mt-5 text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-xl px-4 py-3"></p>
+      </section>
+
+      <!-- Result Card -->
+      <section id="resultCard" class="hidden mt-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+          <div class="md:col-span-5 aspect-video rounded-xl overflow-hidden bg-slate-200 dark:bg-slate-800">
+            <img id="videoThumb" alt="" referrerpolicy="no-referrer" class="w-full h-full object-cover" />
+          </div>
+
+          <div class="md:col-span-7 flex flex-col justify-between space-y-5">
+            <div>
+              <p id="videoMeta" class="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums"></p>
+              <h2 id="videoTitle" class="mt-1.5 text-xl font-semibold text-slate-900 dark:text-white leading-snug"></h2>
+            </div>
+
+            <div class="space-y-3">
+              <label for="formatSelect" class="block text-xs font-medium text-slate-600 dark:text-slate-400">
+                Choose quality or audio format
+              </label>
+              <div class="flex flex-col sm:flex-row gap-2.5">
+                <select
+                  id="formatSelect"
+                  class="flex-1 px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                ></select>
+                <button
+                  id="downloadBtn"
+                  type="button"
+                  class="px-6 py-2.5 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl transition-colors whitespace-nowrap shrink-0"
+                >
+                  Download
+                </button>
+              </div>
+              <div id="quickFormats" class="flex flex-wrap gap-2 pt-1"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-t border-slate-200 dark:border-slate-800 mt-auto">
+      <div class="max-w-4xl mx-auto px-4 sm:px-6 py-6 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+        Disclaimer: ClipPull is intended strictly for downloading public, non-DRM, authorized, or personal media you have permission to save. Always respect platform terms of service and creator copyrights.
+      </div>
+    </footer>
+
+    <script>
+      const API_BASE = window.location.protocol === 'http:' || window.location.protocol === 'https:'
+        ? (window.location.port === '8000' ? '' : 'http://127.0.0.1:8000')
+        : 'http://127.0.0.1:8000';
+
+      const urlInput = document.getElementById('videoUrl');
+      const pasteBtn = document.getElementById('pasteBtn');
+      const fetchBtn = document.getElementById('fetchBtn');
+      const lookupForm = document.getElementById('lookupForm');
+      const platformBadge = document.getElementById('platformBadge');
+      const loadingBox = document.getElementById('loadingBox');
+      const errorBox = document.getElementById('errorBox');
+      const resultCard = document.getElementById('resultCard');
+      const videoThumb = document.getElementById('videoThumb');
+      const videoMeta = document.getElementById('videoMeta');
+      const videoTitle = document.getElementById('videoTitle');
+      const formatSelect = document.getElementById('formatSelect');
+      const quickFormats = document.getElementById('quickFormats');
+      const downloadBtn = document.getElementById('downloadBtn');
+      const themeToggle = document.getElementById('themeToggle');
+
+      let currentVideoUrl = '';
+
+      function applyTheme(dark) {
+        document.documentElement.classList.toggle('dark', dark);
+        themeToggle.textContent = dark ? 'Light mode' : 'Dark mode';
+        try { localStorage.setItem('clippull_theme', dark ? 'dark' : 'light'); } catch {}
+      }
+
+      const savedTheme = (() => {
+        try { return localStorage.getItem('clippull_theme'); } catch { return null; }
+      })();
+      applyTheme(savedTheme === 'dark');
+
+      themeToggle.addEventListener('click', () => {
+        applyTheme(!document.documentElement.classList.contains('dark'));
+      });
+
+      function detectPlatform(raw) {
+        try {
+          const parsed = new URL(raw.trim());
+          const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+          if (host === 'youtu.be' || host.endsWith('youtube.com')) return 'YouTube';
+          if (host === 'x.com' || host.endsWith('twitter.com')) return 'X (Twitter)';
+          if (host.endsWith('tiktok.com')) return 'TikTok';
+          if (host.endsWith('instagram.com')) return 'Instagram Reels';
+          if (host.endsWith('twitch.tv')) return 'Twitch';
+          return '';
+        } catch {
+          return '';
+        }
+      }
+
+      function updatePlatformLabel() {
+        const detected = detectPlatform(urlInput.value);
+        if (detected) {
+          platformBadge.textContent = detected + ' detected';
+          platformBadge.classList.remove('hidden');
+        } else {
+          platformBadge.classList.add('hidden');
+        }
+      }
+
+      urlInput.addEventListener('input', updatePlatformLabel);
+
+      pasteBtn.addEventListener('click', async () => {
+        try {
+          const text = await navigator.clipboard.readText();
+          if (text) {
+            urlInput.value = text.trim();
+            updatePlatformLabel();
+          }
+        } catch {
+          urlInput.focus();
+        }
+      });
+
+      function showError(msg) {
+        errorBox.textContent = msg;
+        errorBox.classList.remove('hidden');
+      }
+
+      function clearError() {
+        errorBox.classList.add('hidden');
+        errorBox.textContent = '';
+      }
+
+      function safeMediaUrl(url) {
+        return typeof url === 'string' && (url.startsWith('https://') || url.startsWith('http://')) ? url : '';
+      }
+
+      lookupForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearError();
+        resultCard.classList.add('hidden');
+        const rawUrl = urlInput.value.trim();
+        if (!rawUrl) {
+          showError('Please paste a public video link.');
+          return;
+        }
+
+        loadingBox.classList.remove('hidden');
+        fetchBtn.disabled = true;
+
+        try {
+          const res = await fetch(API_BASE + '/api/info', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: rawUrl }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showError(data.detail || 'Could not fetch video information.');
+            return;
+          }
+
+          currentVideoUrl = data.url || rawUrl;
+          const thumb = safeMediaUrl(data.thumbnail);
+          if (thumb) {
+            videoThumb.src = thumb;
+            videoThumb.alt = data.title || 'Video thumbnail';
+            videoThumb.classList.remove('hidden');
+          } else {
+            videoThumb.classList.add('hidden');
+          }
+
+          videoTitle.textContent = data.title || 'Untitled video';
+          videoMeta.textContent = [data.platform, data.uploader, data.duration_formatted].filter(Boolean).join(' · ');
+
+          formatSelect.innerHTML = '';
+          quickFormats.innerHTML = '';
+          const formats = Array.isArray(data.formats) ? data.formats : [];
+
+          formats.forEach((fmt) => {
+            const opt = document.createElement('option');
+            opt.value = fmt.format_id;
+            const sizeText = fmt.filesize_mb ? ' · ~' + fmt.filesize_mb + ' MB' : '';
+            opt.textContent = fmt.label + ' (' + fmt.ext.toUpperCase() + sizeText + ')';
+            formatSelect.appendChild(opt);
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-emerald-600 transition-colors';
+            btn.textContent = fmt.label;
+            btn.addEventListener('click', () => {
+              formatSelect.value = fmt.format_id;
+            });
+            quickFormats.appendChild(btn);
+          });
+
+          resultCard.classList.remove('hidden');
+        } catch {
+          showError('Could not connect to the FastAPI backend at ' + API_BASE + '. Make sure uvicorn main:app --reload --port 8000 is running.');
+        } finally {
+          loadingBox.classList.add('hidden');
+          fetchBtn.disabled = false;
+        }
+      });
+
+      downloadBtn.addEventListener('click', () => {
+        if (!currentVideoUrl || !formatSelect.value) return;
+        const params = new URLSearchParams({
+          url: currentVideoUrl,
+          format_id: formatSelect.value,
+        });
+        window.location.href = API_BASE + '/api/download?' + params.toString();
+      });
+    </script>
+  </body>
+</html>
